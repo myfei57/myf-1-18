@@ -10,6 +10,10 @@ import type {
   RepairRecord,
   AssemblyPlan,
   GameConfig,
+  InventoryFilter,
+  InventoryView,
+  SortField,
+  SortOrder,
 } from '../types';
 import {
   DEFAULT_CONFIG,
@@ -35,6 +39,19 @@ const EMPTY_SELECTED_PARTS: Record<PartType, Part | null> = {
   tool: null,
 };
 
+const DEFAULT_FILTER: InventoryFilter = {
+  searchTerm: '',
+  types: [],
+  rarities: [],
+  sets: [],
+  durabilityMin: null,
+  durabilityMax: null,
+  weightMin: null,
+  weightMax: null,
+  energyMin: null,
+  energyMax: null,
+};
+
 export const useGameStore = create<Store>()(
   persist(
     (set, get) => ({
@@ -47,6 +64,11 @@ export const useGameStore = create<Store>()(
       assemblyPlans: [],
       config: DEFAULT_CONFIG,
       selectedParts: { ...EMPTY_SELECTED_PARTS },
+      views: [],
+      activeViewId: null,
+      currentFilter: { ...DEFAULT_FILTER },
+      currentSortBy: 'rarity' as SortField,
+      currentSortOrder: 'desc' as SortOrder,
 
       addPart: (part) => set((state) => ({ parts: [...state.parts, part] })),
 
@@ -297,6 +319,62 @@ export const useGameStore = create<Store>()(
           assemblyPlans: [],
           selectedParts: { ...EMPTY_SELECTED_PARTS },
         }),
+
+      addView: (view) =>
+        set((state) => ({
+          views: [
+            ...state.views,
+            {
+              ...view,
+              id: generateId(),
+              createdAt: Date.now(),
+            },
+          ],
+        })),
+
+      removeView: (viewId) =>
+        set((state) => ({
+          views: state.views.filter((v) => v.id !== viewId),
+          activeViewId: state.activeViewId === viewId ? null : state.activeViewId,
+        })),
+
+      updateView: (viewId, updates) =>
+        set((state) => ({
+          views: state.views.map((v) =>
+            v.id === viewId ? { ...v, ...updates } : v
+          ),
+        })),
+
+      loadView: (viewId) =>
+        set((state) => {
+          const view = state.views.find((v) => v.id === viewId);
+          if (!view) return {};
+          return {
+            activeViewId: viewId,
+            currentFilter: { ...view.filter },
+            currentSortBy: view.sortBy,
+            currentSortOrder: view.sortOrder,
+          };
+        }),
+
+      setFilter: (filter) =>
+        set((state) => ({
+          currentFilter: { ...state.currentFilter, ...filter },
+          activeViewId: null,
+        })),
+
+      setSort: (sortBy, sortOrder) =>
+        set((state) => ({
+          currentSortBy: sortBy,
+          currentSortOrder: sortOrder,
+          activeViewId: null,
+        })),
+
+      resetFilter: () =>
+        set({
+          currentFilter: { ...DEFAULT_FILTER },
+          activeViewId: null,
+        }),
     }),
     {
       name: 'robot-workshop-storage',
@@ -309,6 +387,11 @@ export const useGameStore = create<Store>()(
         repairRecords: state.repairRecords,
         assemblyPlans: state.assemblyPlans,
         config: state.config,
+        views: state.views,
+        activeViewId: state.activeViewId,
+        currentFilter: state.currentFilter,
+        currentSortBy: state.currentSortBy,
+        currentSortOrder: state.currentSortOrder,
       }),
     }
   )

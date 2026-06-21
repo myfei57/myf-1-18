@@ -186,4 +186,47 @@ export interface GameActions {
   resetGame: () => void;
 }
 
-export type Store = GameState & GameActions;
+export interface InventoryFilter {
+  searchTerm: string;
+  types: PartType[];
+  rarities: Rarity[];
+  sets: string[];
+  durabilityMin: number | null;
+  durabilityMax: number | null;
+  weightMin: number | null;
+  weightMax: number | null;
+  energyMin: number | null;
+  energyMax: number | null;
+}
+
+export type SortField = 'name' | 'weight' | 'energy' | 'rarity' | 'durability';
+export type SortOrder = 'asc' | 'desc';
+
+export interface InventoryView {
+  id: string;
+  name: string;
+  filter: InventoryFilter;
+  sortBy: SortField;
+  sortOrder: SortOrder;
+  createdAt: number;
+}
+
+export interface InventoryViewState {
+  views: InventoryView[];
+  activeViewId: string | null;
+  currentFilter: InventoryFilter;
+  currentSortBy: SortField;
+  currentSortOrder: SortOrder;
+}
+
+export interface InventoryViewActions {
+  addView: (view: Omit<InventoryView, 'id' | 'createdAt'>) => void;
+  removeView: (viewId: string) => void;
+  updateView: (viewId: string, updates: Partial<InventoryView>) => void;
+  loadView: (viewId: string) => void;
+  setFilter: (filter: Partial<InventoryFilter>) => void;
+  setSort: (sortBy: SortField, sortOrder: SortOrder) => void;
+  resetFilter: () => void;
+}
+
+export type Store = GameState & GameActions & InventoryViewState & InventoryViewActions;
